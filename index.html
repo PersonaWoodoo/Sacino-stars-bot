@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Casino Stars - Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 100%);
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #fff;
+            padding: 20px;
+        }
+
+        /* Баланс */
+        .balance-card {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .balance-label {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .balance-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: gold;
+        }
+
+        .balance-value span {
+            font-size: 20px;
+        }
+
+        /* Навигация */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            padding: 5px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, gold, #ff6b35);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Игровые карточки */
+        .game-container {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .game-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Рулетка */
+        .roulette-wheel {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .wheel-result {
+            font-size: 48px;
+            margin: 20px 0;
+            padding: 20px;
+            background: #0a0a1a;
+            border-radius: 50%;
+            width: 150px;
+            height: 150px;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid gold;
+        }
+
+        .roulette-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .roulette-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-red { background: #dc2626; color: white; }
+        .btn-black { background: #1f2937; color: white; }
+        .btn-green { background: #10b981; color: white; }
+
+        /* Краш */
+        .crash-screen {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .multiplier {
+            font-size: 64px;
+            font-weight: bold;
+            color: gold;
+            margin: 20px 0;
+        }
+
+        /* Башня */
+        .tower {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .tower-level {
+            width: 80px;
+            height: 40px;
+            background: #2a2a3e;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .tower-level.available {
+            background: linear-gradient(135deg, #4a4a6e, #2a2a3e);
+            cursor: pointer;
+        }
+
+        .tower-level.available:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px gold;
+        }
+
+        .tower-level.crashed {
+            background: #dc2626;
+            text-decoration: line-through;
+        }
+
+        .tower-level.completed {
+            background: #10b981;
+        }
+
+        .level-multiplier {
+            font-size: 10px;
+            opacity: 0.7;
+            margin-left: 5px;
+        }
+
+        /* Ставка */
+        .bet-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .bet-input {
+            width: 100%;
+            padding: 12px;
+            background: #0a0a1a;
+            border: 1px solid #3a3a5e;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        .bet-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-bet {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, gold, #ff6b35);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-bet:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Рефералка */
+        .referral-card {
+            background: linear-gradient(135deg, #1a1a3e, #0a0a2e);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .referral-link {
+            background: #0a0a1a;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        /* Кнопки */
+        .btn-primary {
+            background: linear-gradient(135deg, gold, #ff6b35);
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 14px;
+            border: 1px solid gold;
+            border-radius: 12px;
+            color: gold;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 12px 24px;
+            border-radius: 30px;
+            z-index: 1000;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="balance-card">
+        <div>
+            <div class="balance-label">Твой баланс</div>
+            <div class="balance-value"><span>⭐</span> <span id="balance">100</span></div>
+        </div>
+        <button class="btn-secondary" style="width: auto; padding: 8px 16px; margin: 0;" onclick="showReferral()">👥</button>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('roulette')">🎰 Рулетка</button>
+        <button class="tab-btn" onclick="switchTab('crash')">💥 Краш</button>
+        <button class="tab-btn" onclick="switchTab('tower')">🗼 Башня</button>
+        <button class="tab-btn" onclick="switchTab('referral')">👥 Друзья</button>
+    </div>
+
+    <!-- Рулетка -->
+    <div id="roulette" class="game-container active">
+        <div class="roulette-wheel">
+            <div class="wheel-result" id="rouletteResult">🎲</div>
+            <div class="bet-section">
+                <input type="number" id="rouletteBet" class="bet-input" placeholder="Сумма ставки" value="10">
+                <div class="roulette-buttons">
+                    <button class="roulette-btn btn-red" onclick="playRoulette('red')">🔴 Красное (x2)</button>
+                    <button class="roulette-btn btn-black" onclick="playRoulette('black')">⚫ Черное (x2)</button>
+                    <button class="roulette-btn btn-green" onclick="playRoulette('green')">🟢 Зеленое (x14)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Краш -->
+    <div id="crash" class="game-container">
+        <div class="crash-screen">
+            <div class="multiplier" id="multiplier">1.00x</div>
+            <div class="bet-section">
+                <input type="number" id="crashBet" class="bet-input" placeholder="Сумма ставки" value="10">
+                <input type="number" id="autoCashout" class="bet-input" placeholder="Авто-кэшаут (x)" value="2.0" step="0.1">
+                <div class="bet-buttons">
+                    <button class="btn-bet" id="startCrashBtn" onclick="startCrashGame()">🚀 Старт</button>
+                    <button class="btn-bet" id="cashoutBtn" onclick="cashout()" disabled>💰 Кэшаут</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Башня -->
+    <div id="tower" class="game-container">
+        <div class="tower" id="towerContainer">
+            <!-- Динамически генерируется -->
+        </div>
+        <div class="bet-section">
+            <input type="number" id="towerBet" class="bet-input" placeholder="Сумма ставки" value="10">
+            <button class="btn-bet" id="startTowerBtn" onclick="startTowerGame()">🗼 Начать игру</button>
+        </div>
+    </div>
+
+    <!-- Рефералка -->
+    <div id="referral" class="game-container">
+        <div class="referral-card">
+            <h3>👥 Пригласи друга</h3>
+            <p style="margin: 10px 0; opacity: 0.8;">За каждого друга +3 ⭐ на баланс<br>И 5% с его депозита</p>
+            <div class="referral-link" id="referralLink">Загрузка...</div>
+            <button class="btn-primary" onclick="copyReferralLink()">📋 Копировать ссылку</button>
+            <button class="btn-secondary" onclick="shareReferral()">📤 Поделиться</button>
+        </div>
+        
+        <div class="referral-card">
+            <h3>💸 Вывод средств</h3>
+            <input type="number" id="withdrawAmount" class="bet-input" placeholder="Сумма (мин 50 ⭐)">
+            <input type="text" id="withdrawWallet" class="bet-input" placeholder="Кошелек / @username">
+            <button class="btn-primary" onclick="requestWithdraw()">📤 Запросить вывод</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        let tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand(); // На весь экран
+        
+        // Данные пользователя
+        let user = tg.initDataUnsafe.user || { id: Math.floor(Math.random() * 1000000), username: 'player' };
+        let balance = 100;
+        let currentGame = null; // для краша и башни
+        
+        // Реферальная система
+        let referrals = JSON.parse(localStorage.getItem('referrals') || '[]');
+        let referralBonusClaimed = JSON.parse(localStorage.getItem('referralBonusClaimed') || '{}');
+        
+        // Загрузка баланса
+        function loadBalance() {
+            let savedBalance = localStorage.getItem(`balance_${user.id}`);
+            if (savedBalance !== null) {
+                balance = parseInt(savedBalance);
+            }
+            updateBalanceDisplay();
+        }
+        
+        function saveBalance() {
+            localStorage.setItem(`balance_${user.id}`, balance);
+        }
+        
+        function updateBalanceDisplay() {
+            document.getElementById('balance').innerText = balance;
+            saveBalance();
+        }
+        
+        function showToast(message, isError = false) {
+            let toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = isError ? 'rgba(220, 38, 38, 0.9)' : 'rgba(0, 0, 0, 0.9)';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        // ========== РУЛЕТКА ==========
+        // Шансы: красное 47.5%, черное 47.5%, зеленое 5%
+        function playRoulette(choice) {
+            let bet = parseInt(document.getElementById('rouletteBet').value);
+            if (isNaN(bet) || bet < 1) {
+                showToast('Введите корректную сумму!', true);
+                return;
+            }
+            if (bet > balance) {
+                showToast('Недостаточно звезд!', true);
+                return;
+            }
+            
+            // Спин колеса
+            let random = Math.random() * 100;
+            let result;
+            if (random < 47.5) result = 'red';
+            else if (random < 95) result = 'black';
+            else result = 'green';
+            
+            let win = 0;
+            let winMessage = '';
+            
+            if (result === choice) {
+                if (choice === 'green') {
+                    win = bet * 14;
+                    winMessage = `🎉 ЗЕЛЕНОЕ! Вы выиграли ${win} ⭐ (x14)`;
+                } else {
+                    win = bet;
+                    winMessage = `🎉 ${result === 'red' ? 'КРАСНОЕ' : 'ЧЕРНОЕ'}! Вы выиграли ${win} ⭐`;
+                }
+                balance += win;
+                tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                win = -bet;
+                winMessage = `😢 Выпало ${result === 'red' ? '🔴 КРАСНОЕ' : result === 'black' ? '⚫ ЧЕРНОЕ' : '🟢 ЗЕЛЕНОЕ'}. Вы проиграли ${bet} ⭐`;
+                balance -= bet;
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+            
+            updateBalanceDisplay();
+            document.getElementById('rouletteResult').innerHTML = result === 'red' ? '🔴' : result === 'black' ? '⚫' : '🟢';
+            showToast(winMessage);
+            
+            // Анимация
+            let wheel = document.getElementById('rouletteResult');
+            wheel.style.transform = 'rotate(360deg)';
+            setTimeout(() => wheel.style.transform = 'rotate(0deg)', 300);
+        }
+        
+        // ========== КРАШ ==========
+        let crashIntervalId = null;
+        let currentMultiplier = 1.0;
+        let currentCrashBet = 0;
+        let crashPoint = 0;
+        let isGameActive = false;
+        
+        function generateCrashPoint() {
+            // Генерация точки краша от 1.0 до 10.0
+            // Чем выше множитель, тем меньше шанс
+            let r = Math.random();
+            if (r < 0.4) return 1.0 + Math.random() * 0.5;     // 40% шанс краша до 1.5x
+            if (r < 0.65) return 1.5 + Math.random() * 0.5;    // 25% шанс краша 1.5-2x
+            if (r < 0.8) return 2.0 + Math.random() * 1.0;     // 15% шанс краша 2-3x
+            if (r < 0.9) return 3.0 + Math.random() * 2.0;     // 10% шанс краша 3-5x
+            return 5.0 + Math.random() * 5.0;                   // 10% шанс краша 5-10x
+        }
+        
+        function startCrashGame() {
+            let bet = parseInt(document.getElementById('crashBet').value);
+            if (isNaN(bet) || bet < 1) {
+                showToast('Введите корректную сумму!', true);
+                return;
+            }
+            if (bet > balance) {
+                showToast('Недостаточно звезд!', true);
+                return;
+            }
+            
+            currentCrashBet = bet;
+            balance -= bet;
+            updateBalanceDisplay();
+            
+            currentMultiplier = 1.0;
+            crashPoint = generateCrashPoint();
+            isGameActive = true;
+            
+            document.getElementById('multiplier').innerText = currentMultiplier.toFixed(2) + 'x';
+            document.getElementById('startCrashBtn').disabled = true;
+            document.getElementById('cashoutBtn').disabled = false;
+            
+            // Анимация роста множителя
+            crashIntervalId = setInterval(() => {
+                if (!isGameActive) return;
+                currentMultiplier += 0.01;
+                document.getElementById('multiplier').innerText = currentMultiplier.toFixed(2) + 'x';
+                
+                if (currentMultiplier >= crashPoint) {
+                    crash();
+                }
+            }, 30);
+        }
+        
+        function crash() {
+            if (!isGameActive) return;
+            isGameActive = false;
+            clearInterval(crashIntervalId);
+            document.getElementById('startCrashBtn').disabled = false;
+            document.getElementById('cashoutBtn').disabled = true;
+            
+            showToast(`💥 КРАШ! Множитель ${crashPoint.toFixed(2)}x. Вы проиграли ${currentCrashBet} ⭐`, true);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+        
+        function cashout() {
+            if (!isGameActive) return;
+            isGameActive = false;
+            clearInterval(crashIntervalId);
+            
+            let win = Math.floor(currentCrashBet * currentMultiplier);
+            balance += win;
+            updateBalanceDisplay();
+            
+            document.getElementById('startCrashBtn').disabled = false;
+            document.getElementById('cashoutBtn').disabled = true;
+            
+            showToast(`💰 Кэшаут! Вы выиграли ${win} ⭐ (${currentMultiplier.toFixed(2)}x)`);
+            tg.HapticFeedback.notificationOccurred('success');
+        }
+        
+        // ========== БАШНЯ ==========
+        // Шансы: 1 этаж: 80% (x1.2), 2: 65% (x1.8), 3: 50% (x3), 4: 30% (x5)
+        const TOWER_CONFIG = {
+            1: { win: 1.2, chance: 80 },
+            2: { win: 1.8, chance: 65 },
+            3: { win: 3.0, chance: 50 },
+            4: { win: 5.0, chance: 30 }
+        };
+        
+        let towerGameActive = false;
+        let towerCurrentLevel = 1;
+        let towerBet = 0;
+        
+        function startTowerGame() {
+            let bet = parseInt(document.getElementById('towerBet').value);
+            if (isNaN(bet) || bet < 1) {
+                showToast('Введите корректную сумму!', true);
+                return;
+            }
+            if (bet > balance) {
+                showToast('Недостаточно звезд!', true);
+                return;
+            }
+            
+            towerBet = bet;
+            balance -= bet;
+            updateBalanceDisplay();
+            towerGameActive = true;
+            towerCurrentLevel = 1;
+            
+            renderTower();
+            showToast('Игра началась! Поднимайся по башне 🗼');
+        }
+        
+        function renderTower() {
+            let container = document.getElementById('towerContainer');
+            container.innerHTML = '';
+            
+            for (let i = 4; i >= 1; i--) {
+                let levelDiv = document.createElement('div');
+                levelDiv.className = 'tower-level';
+                
+                if (!towerGameActive) {
+                    levelDiv.className += ' crashed';
+                    levelDiv.innerHTML = `❌ Этаж ${i}`;
+                } else if (i < towerCurrentLevel) {
+                    levelDiv.className += ' completed';
+                    levelDiv.innerHTML = `✅ Этаж ${i} <span class="level-multiplier">x${TOWER_CONFIG[i].win}</span>`;
+                } else if (i === towerCurrentLevel) {
+                    levelDiv.className += ' available';
+                    levelDiv.innerHTML = `🎯 Этаж ${i} <span class="level-multiplier">x${TOWER_CONFIG[i].win}</span>`;
+                    levelDiv.onclick = () => towerStep();
+                } else {
+                    levelDiv.className += ' crashed';
+                    levelDiv.innerHTML = `❓ Этаж ${i}`;
+                }
+                
+                container.appendChild(levelDiv);
+            }
+            
+            // Кнопка завершения на текущем этаже
+            if (towerGameActive && towerCurrentLevel <= 4) {
+                let cashoutBtn = document.createElement('button');
+                cashoutBtn.className = 'btn-primary';
+                cashoutBtn.innerText = `💰 Забрать ${Math.floor(towerBet * TOWER_CONFIG[towerCurrentLevel-1]?.win || 1)} ⭐`;
+                cashoutBtn.onclick = () => towerCashout();
+                container.appendChild(cashoutBtn);
+            }
+        }
+        
+        function towerStep() {
+            if (!towerGameActive) return;
+            
+            let level = towerCurrentLevel;
+            let config = TOWER_CONFIG[level];
+            let random = Math.random() * 100;
+            
+            if (random <= config.chance) {
+                // Победа на этаже
+                towerCurrentLevel++;
+                showToast(`✅ Этаж ${level} пройден! +${config.win}x к множителю`);
+                tg.HapticFeedback.notificationOccurred('success');
+                
+                if (towerCurrentLevel > 4) {
+                    // Полная победа
+                    let totalWin = Math.floor(towerBet * config.win);
+                    balance += totalWin;
+                    updateBalanceDisplay();
+                    showToast(`🏆 ПОБЕДА! Вы выиграли ${totalWin} ⭐ (x${config.win})`);
+                    towerGameActive = false;
+                }
+                renderTower();
+            } else {
+                // Проигрыш
+                showToast(`💥 Башня рухнула на ${level} этаже! Вы проиграли ${towerBet} ⭐`, true);
+                tg.HapticFeedback.notificationOccurred('error');
+                towerGameActive = false;
+                renderTower();
+            }
+        }
+        
+        function towerCashout() {
+            if (!towerGameActive) return;
+            let multiplier = TOWER_CONFIG[towerCurrentLevel-1]?.win || 1;
+            let win = Math.floor(towerBet * multiplier);
+            balance += win;
+            updateBalanceDisplay();
+            showToast(`💰 Вы забрали ${win} ⭐ (x${multiplier})`);
+            towerGameActive = false;
+            renderTower();
+        }
+        
+        // ========== РЕФЕРАЛКА ==========
+        function getReferralLink() {
+            let botUsername = tg.initDataUnsafe?.user?.username ? 
+                `https://t.me/${tg.initDataUnsafe.user.username}?start=ref_${user.id}` :
+                `https://t.me/share?url=Присоединяйся к Casino Stars! Мой код: ${user.id}`;
+            return botUsername;
+        }
+        
+        function showReferral() {
+            switchTab('referral');
+            document.getElementById('referralLink').innerText = getReferralLink();
+        }
+        
+        function copyReferralLink() {
+            navigator.clipboard.writeText(getReferralLink());
+            showToast('Ссылка скопирована!');
+        }
+        
+        function shareReferral() {
+            tg.showPopup({
+                title: 'Пригласи друга',
+                message: `Твоя реферальная ссылка:\n${getReferralLink()}\n\n+3 ⭐ за друга\n5% с его депозита`,
+                buttons: [{type: 'ok'}]
+            });
+        }
+        
+        // Проверка реферального бонуса при старте
+        function checkReferralBonus() {
+            let urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
+            let refId = urlParams.get('start');
+            if (refId && refId.startsWith('ref_')) {
+                let referrerId = parseInt(refId.split('_')[1]);
+                if (referrerId !== user.id && !referralBonusClaimed[user.id]) {
+                    // Начисляем +3 звезды
+                    balance += 3;
+                    updateBalanceDisplay();
+                    referralBonusClaimed[user.id] = true;
+                    localStorage.setItem('referralBonusClaimed', JSON.stringify(referralBonusClaimed));
+                    showToast('🎉 +3 ⭐ за регистрацию по реферальной ссылке!');
+                    
+                    // Добавляем в список приведенных
+                    if (!referrals.includes(referrerId)) {
+                        referrals.push(referrerId);
+                        localStorage.setItem('referrals', JSON.stringify(referrals));
+                    }
+                }
+            }
+        }
+        
+        // ========== ВЫВОД ==========
+        function requestWithdraw() {
+            let amount = parseInt(document.getElementById('withdrawAmount').value);
+            let wallet = document.getElementById('withdrawWallet').value;
+            
+            if (isNaN(amount) || amount < 50) {
+                showToast('Минимальная сумма вывода 50 ⭐', true);
+                return;
+            }
+            if (amount > balance) {
+                showToast('Недостаточно средств!', true);
+                return;
+            }
+            if (!wallet) {
+                showToast('Укажите кошелек!', true);
+                return;
+            }
+            
+            // Сохраняем заявку
+            let withdrawals = JSON.parse(localStorage.getItem('withdrawals') || '[]');
+            withdrawals.push({
+                id: Date.now(),
+                userId: user.id,
+                username: user.username || 'player',
+                amount: amount,
+                wallet: wallet,
+                status: 'pending',
+                date: new Date().toISOString()
+            });
+            localStorage.setItem('withdrawals', JSON.stringify(withdrawals));
+            
+            balance -= amount;
+            updateBalanceDisplay();
+            showToast(`✅ Заявка на вывод ${amount} ⭐ отправлена! Администратор рассмотрит ее в ближайшее время.`);
+            
+            document.getElementById('withdrawAmount').value = '';
+            document.getElementById('withdrawWallet').value = '';
+        }
+        
+        // ========== АДМИН ПАНЕЛЬ (скрытая) ==========
+        // Доступна если user.id в списке админов
+        let admins = [123456789, 987654321]; // Замени на свои ID
+        
+        function showAdminPanel() {
+            if (!admins.includes(user.id)) {
+                showToast('Доступ запрещен', true);
+                return;
+            }
+            
+            let withdrawals = JSON.parse(localStorage.getItem('withdrawals') || '[]');
+            let pending = withdrawals.filter(w => w.status === 'pending');
+            
+            if (pending.length === 0) {
+                showToast('Нет активных заявок на вывод');
+                return;
+            }
+            
+            let message = '📋 ЗАЯВКИ НА ВЫВОД:\n\n';
+            pending.forEach(w => {
+                message += `ID: ${w.id}\n👤 ${w.username}\n💰 ${w.amount} ⭐\n💳 ${w.wallet}\n📅 ${w.date}\n\n`;
+            });
+            
+            tg.showPopup({
+                title: 'Админ панель',
+                message: message,
+                buttons: [{type: 'ok'}]
+            });
+        }
+        
+        // Создание конкурса (админ)
+        function createContest(prize) {
+            if (!admins.includes(user.id)) return;
+            let contests = JSON.parse(localStorage.getItem('contests') || '[]');
+            contests.push({
+                id: Date.now(),
+                prize: prize,
+                active: true,
+                created: new Date().toISOString()
+            });
+            localStorage.setItem('contests', JSON.stringify(contests));
+            showToast(`Конкурс с призом ${prize} ⭐ создан!`);
+        }
+        
+        // ========== НАВИГАЦИЯ ==========
+        function switchTab(tab) {
+            document.querySelectorAll('.game-container').forEach(container => {
+                container.classList.remove('active');
+            });
+            document.getElementById(tab).classList.add('active');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            if (tab === 'tower') renderTower();
+            if (tab === 'referral') document.getElementById('referralLink').innerText = getReferralLink();
+        }
+        
+        // ========== ЗАПУСК ==========
+        loadBalance();
+        checkReferralBonus();
+        
+        // Скрытый жест для админки (нажать 5 раз на баланс)
+        let adminClickCount = 0;
+        document.querySelector('.balance-card').onclick = () => {
+            adminClickCount++;
+            if (adminClickCount === 5) {
+                showAdminPanel();
+                adminClickCount = 0;
+            }
+            setTimeout(() => adminClickCount = 0, 2000);
+        };
+        
+        // Настройка внешнего вида Telegram Mini App
+        tg.MainButton.setText('🎰 Играть');
+        tg.MainButton.show();
+        tg.MainButton.onClick(() => {
+            tg.HapticFeedback.impactOccurred('light');
+        });
+        
+        tg.setBackgroundColor('#0a0a1a');
+        tg.setHeaderColor('#1a0a2e');
+    </script>
+</body>
+</html>
